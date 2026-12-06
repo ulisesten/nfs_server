@@ -21,6 +21,7 @@
 #include "api/v1/routes/mobile/mobile_routes.h"
 #include "api/v1/routes/game/game_routes.h"
 #include "api/v1/routes/game/domain/game_domain.h"
+#include "api/v1/routes/game/domain/online_domain.h"
 #include "ws_api/v1/ws_v1.h"
 #include "authorization.h"
 #include "authorization_mobile.h"
@@ -88,6 +89,7 @@ int main(void) {
     /* DAOs. Cada dominio abre su propio sql_eject. */
     users_domain_init();
     game_domain_init();
+    online_domain_init();
 
     /* Middleware global: logger + CORS. */
     cws_app_use(g_app, cws_mw_logger);
@@ -141,6 +143,7 @@ int main(void) {
     configuration_free(cfg);
     fprintf(stderr, "nfs_server starting on port %d (PORT from .env)\n", port);
     int rc = cws_app_run(g_app);
+    online_domain_shutdown();
     game_domain_shutdown();
     users_domain_shutdown();
     cws_app_free(g_app);

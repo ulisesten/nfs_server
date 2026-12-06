@@ -18,10 +18,14 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
 | Hook de eventos del juego | [IMPLEMENTADO] | Servidor | `ws_v1_on()`, `ws_v1_socket_identity()` |
 | Documentación para agentes | [IMPLEMENTADO] | Servidor | `docs/STRUCTURE.md`, `docs/ADD_ENDPOINT.md`, `AGENTS.md` |
 | Módulo HTTP de juego (plantilla) | [IMPLEMENTADO] | Servidor | `/api/v1/game/ping`, `/session` |
-| Endpoints reales del juego | [PENDIENTE] | Servidor | agregar en `src/api/v1/routes/game/` |
-| Matchmaking / partidas / ranking | [PENDIENTE] | Servidor | requiere tablas y SP propios |
+| Estado/ajustes del cliente | [IMPLEMENTADO] | Servidor | `GET/POST /api/v1/game/setup` |
+| Salas 1v1 (crear/listar/unirse) | [IMPLEMENTADO] | Servidor | `src/api/v1/routes/game/online_{routes,domain}.c` |
+| Lobby (ready/start/heartbeat/kick/leave) | [IMPLEMENTADO] | Servidor | `POST /api/v1/game/sessions/:id/*` |
+| Lockstep + hashes de estado | [IMPLEMENTADO] | Servidor | WS `race.input`, `race.hash`, `race.desync` |
+| Matchmaking por ranking | [PENDIENTE] | Servidor | v1 usa lista de salas públicas |
+| Ranking / historial persistente | [PENDIENTE] | Servidor | requiere tablas y SP propios |
 | TLS / nginx / servicio systemd | [OPS] | Operación | pendiente de desplegar |
-| Pruebas E2E con cliente | [PENDIENTE] | Cliente + servidor | falta cliente del juego |
+| Pruebas E2E con cliente del juego | [PENDIENTE] | Cliente + servidor | falta cliente NFS4 (GOST/C++) |
 
 ## Base de datos
 
@@ -37,3 +41,11 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
   `sql/tables/cat_usuarios.sql`; usa la tabla existente.
 - Los tokens son compatibles solo si `SECRET_KEY` y `X_VECTOR` son idénticos.
 - El `usu_id` es interno; no se emite por WSS.
+- Las salas 1v1 son **en memoria** (`online_domain.c`): se pierden al
+  reiniciar. No usan SQL a propósito para mantener el servidor base intacto.
+- El alta de usuario (`POST /api/v1/users/`) espera `usu_ape_paterno` y
+  `usu_ape_materno`: el SP los inserta como `NULL` si faltan y la tabla los
+  declara `NOT NULL`.
+- Flujo online: `GET /game/setup` → `POST /game/sessions` → el otro jugador
+  `POST /game/sessions/:id/join` → ambos `ready` → el host `start`. El WS solo
+  se suscribe a la sala después del join REST (`session.join`).

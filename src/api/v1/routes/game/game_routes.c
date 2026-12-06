@@ -19,6 +19,7 @@
 
 #include "authorization_mobile.h"
 #include "domain/game_domain.h"
+#include "online_routes.h"
 #include "jwt.h"
 #include "ws_api/v1/ws_v1.h"
 
@@ -135,6 +136,9 @@ cws_router_t* game_routes(void) {
         cws_router_add(prot, CWS_M_GET, "/", game_session_handler);
         cws_router_mount(r, "/session", prot);
     }
+
+    /* Multijugador: /version, /setup y /sessions/* */
+    online_routes_register(r);
     return r;
 }
 
@@ -155,5 +159,5 @@ cws_router_t* game_routes(void) {
  *   ws_v1_on("game.state", on_game_state, NULL);
  */
 void game_ws_init(void) {
-    /* Sin eventos de juego todavía. */
+    online_ws_init();
 }

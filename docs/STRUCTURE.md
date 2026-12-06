@@ -24,7 +24,9 @@ nfs_server/
 │   │   │   └── domain/         # DAO de usuarios (SP)
 │   │   └── game/               # ← módulo del juego
 │   │       ├── game_routes.c   # handlers HTTP + router
-│   │       └── domain/         # DAO del juego (SP)
+│   │       ├── online_routes.c # /api/v1/game/setup y /sessions/* (+ WS)
+│   │       └── domain/         # DAO del juego (SP) y salas 1v1 en memoria
+│   │           └── online_domain.c  # salas 1v1 (efímeras, sin SQL)
 │   └── ws_api/v1/
 │       ├── ws_v1.c             # endpoint /ws/v1, auth, salas, eventos base
 │       └── ws_v1.h             # ws_v1_on(), emit_to_user(), online()
