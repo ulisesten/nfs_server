@@ -1,0 +1,38 @@
+# Estado de implementación — nfs_server
+
+Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
+`[PENDIENTE]`, `[BLOQUEADO]` u `[OPS]` en cada cambio.
+
+## Base del servidor
+
+| Área | Estado | Lado | Evidencia / pendiente |
+|---|---|---|---|
+| Compilación CMake + lib cws/GOST | [IMPLEMENTADO] | Servidor | `CMakeLists.txt`, `third_party/` |
+| Configuración `.env` | [IMPLEMENTADO] | Servidor | `core/configuration.c`, `.env.example` |
+| SQL Server (ODBC/sql_eject) | [IMPLEMENTADO] | Servidor | `core/sql_eject.c` |
+| Auth web (cookies + CSRF) | [IMPLEMENTADO] | Servidor | `core/authorization.c`, `/api/v1/users` |
+| Auth móvil (Bearer) | [IMPLEMENTADO] | Servidor | `core/authorization_mobile.c`, `/api/v1/auth/mobile` |
+| Alta/consulta de usuarios | [IMPLEMENTADO] | Servidor | `sql/procUsersProc.sql`, `sql/procUsersCons.sql` |
+| WSS `/ws/v1` con auth GOST | [IMPLEMENTADO] | Servidor | `src/ws_api/v1/ws_v1.c` |
+| Salas, ping/echo, mensajes de sala | [IMPLEMENTADO] | Servidor | `ws_v1.c` |
+| Hook de eventos del juego | [IMPLEMENTADO] | Servidor | `ws_v1_on()` |
+| Módulo HTTP de juego (plantilla) | [IMPLEMENTADO] | Servidor | `/api/v1/game/ping`, `/session` |
+| Endpoints reales del juego | [PENDIENTE] | Servidor | agregar en `src/api/v1/routes/game/` |
+| Matchmaking / partidas / ranking | [PENDIENTE] | Servidor | requiere tablas y SP propios |
+| TLS / nginx / servicio systemd | [OPS] | Operación | pendiente de desplegar |
+| Pruebas E2E con cliente | [PENDIENTE] | Cliente + servidor | falta cliente del juego |
+
+## Base de datos
+
+| Área | Estado | Lado | Evidencia / pendiente |
+|---|---|---|---|
+| `cat_usuarios` | [IMPLEMENTADO] | BD | `sql/tables/cat_usuarios.sql` |
+| SP de auth | [IMPLEMENTADO] | BD | `sql/procUsersCons.sql`, `sql/procUsersProc.sql` |
+| Tablas/SP del juego | [PENDIENTE] | BD | diseñar según el juego |
+
+## Notas
+
+- Si el server comparte base con auth, **no** apliques
+  `sql/tables/cat_usuarios.sql`; usa la tabla existente.
+- Los tokens son compatibles solo si `SECRET_KEY` y `X_VECTOR` son idénticos.
+- El `usu_id` es interno; no se emite por WSS.

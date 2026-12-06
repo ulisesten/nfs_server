@@ -1,0 +1,49 @@
+### nfs_server — auth web (cookies) + móvil (Bearer)
+### VS Code REST Client / IntelliJ HTTP Client. IGNORADO por git.
+
+@host = http://127.0.0.1:8090
+@correo = cws_test_user@test.local
+@password = TestPass123
+
+### =================== WEB (cookies + CSRF + IP) ===================
+
+### Registro
+POST {{host}}/api/v1/users/
+Content-Type: application/json
+
+{
+  "usu_nombre": "CWS",
+  "usu_ape_paterno": "Test",
+  "usu_ape_materno": "User",
+  "usu_correo": "{{correo}}",
+  "usu_contrasena": "{{password}}"
+}
+
+### Login web (Set-Cookie: access_token, csrf_token, refresh_token, refresh_csrf_token)
+POST {{host}}/api/v1/users/signin
+Content-Type: application/json
+
+{ "usu_correo": "{{correo}}", "usu_contrasena": "{{password}}" }
+
+### Ruta protegida web: requiere cookie access_token + header x-csrf-token.
+### Copia csrf_token de las cookies de la respuesta anterior.
+GET {{host}}/api/v1/users/me
+Cookie: access_token=<pegar access_token>
+x-csrf-token: <pegar csrf_token>
+
+
+### =================== MÓVIL (sin cookies, Bearer) ===================
+
+### Login móvil: tokens en el BODY (no cookies)
+POST {{host}}/api/v1/auth/mobile/signin
+Content-Type: application/json
+
+{ "usu_correo": "{{correo}}", "usu_contrasena": "{{password}}" }
+
+### Ruta protegida móvil: header Authorization: Bearer <access_token>
+GET {{host}}/api/v1/auth/mobile/me
+Authorization: Bearer <pegar access_token del signin móvil>
+
+### Refresh móvil: header X-Refresh-Token: <refresh_token>
+POST {{host}}/api/v1/auth/mobile/refresh_token
+X-Refresh-Token: <pegar refresh_token del signin móvil>
