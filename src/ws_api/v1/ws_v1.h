@@ -18,6 +18,11 @@ int ws_v1_init(cws_app_t* app);
  * juego llaman a esta función desde su propio init. */
 int ws_v1_on(const char* event, cws_ws_event_fn cb, void* ud);
 
+/* Identidad autenticada del socket (la guarda ws_upgrade).
+ * Devuelve 1 y llena usu_id/nombre; 0 si el socket no está autenticado. */
+int ws_v1_socket_identity(cws_ws_socket_t* s, int64_t* usu_id,
+                          const char** nombre);
+
 /* Hub WebSocket inicializado (NULL si ws_v1_init no se llamó o falló). */
 cws_ws_t* ws_v1_hub(void);
 

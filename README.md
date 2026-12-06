@@ -154,6 +154,9 @@ ws_v1_emit_to_user(usu_id, "game.invite", json, len);
 
 ## Documentación
 
+- [`docs/STRUCTURE.md`](docs/STRUCTURE.md) — mapa de carpetas y flujos.
+- [`docs/ADD_ENDPOINT.md`](docs/ADD_ENDPOINT.md) — recetario para agregar
+  endpoints (auth, SQL, HTTP y WS).
 - [`AUTH_README.md`](AUTH_README.md) — login, refresh y tokens.
 - [`WS_README.md`](WS_README.md) — protocolo WebSocket.
 - [`sql/README.md`](sql/README.md) — base de datos.

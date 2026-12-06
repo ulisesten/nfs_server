@@ -20,6 +20,7 @@
 #include "authorization_mobile.h"
 #include "domain/game_domain.h"
 #include "jwt.h"
+#include "ws_api/v1/ws_v1.h"
 
 /* --- helpers ------------------------------------------------------------ */
 
@@ -135,4 +136,24 @@ cws_router_t* game_routes(void) {
         cws_router_mount(r, "/session", prot);
     }
     return r;
+}
+
+/* --- WebSocket ---------------------------------------------------------- */
+
+/*
+ * Punto de registro de eventos WS del juego. Ejemplo:
+ *
+ *   static void on_game_state(cws_ws_socket_t* s, const char* event,
+ *                             const void* data, size_t len, void* ud) {
+ *       int64_t usu_id = 0;
+ *       const char* nombre = NULL;
+ *       ws_v1_socket_identity(s, &usu_id, &nombre);
+ *       ...
+ *       cws_ws_emit(s, "game.state", json, len_json);
+ *   }
+ *
+ *   ws_v1_on("game.state", on_game_state, NULL);
+ */
+void game_ws_init(void) {
+    /* Sin eventos de juego todavía. */
 }

@@ -15,7 +15,8 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
 | Alta/consulta de usuarios | [IMPLEMENTADO] | Servidor | `sql/procUsersProc.sql`, `sql/procUsersCons.sql` |
 | WSS `/ws/v1` con auth GOST | [IMPLEMENTADO] | Servidor | `src/ws_api/v1/ws_v1.c` |
 | Salas, ping/echo, mensajes de sala | [IMPLEMENTADO] | Servidor | `ws_v1.c` |
-| Hook de eventos del juego | [IMPLEMENTADO] | Servidor | `ws_v1_on()` |
+| Hook de eventos del juego | [IMPLEMENTADO] | Servidor | `ws_v1_on()`, `ws_v1_socket_identity()` |
+| Documentación para agentes | [IMPLEMENTADO] | Servidor | `docs/STRUCTURE.md`, `docs/ADD_ENDPOINT.md`, `AGENTS.md` |
 | Módulo HTTP de juego (plantilla) | [IMPLEMENTADO] | Servidor | `/api/v1/game/ping`, `/session` |
 | Endpoints reales del juego | [PENDIENTE] | Servidor | agregar en `src/api/v1/routes/game/` |
 | Matchmaking / partidas / ranking | [PENDIENTE] | Servidor | requiere tablas y SP propios |

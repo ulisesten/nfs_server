@@ -1,4 +1,7 @@
-# Módulo de juego — cómo agregar endpoints
+# Módulo de juego — ejemplo concreto
+
+> Guía general y reglas: [`ADD_ENDPOINT.md`](ADD_ENDPOINT.md).
+> Mapa de archivos: [`STRUCTURE.md`](STRUCTURE.md).
 
 El servidor ya trae auth, DB y WSS. Aquí solo se agrega la lógica del juego.
 

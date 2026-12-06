@@ -124,6 +124,7 @@ int main(void) {
     if (ws_v1_init(g_app) != CWS_OK) {
         fprintf(stderr, "No se pudo inicializar WebSocket (/ws/v1)\n");
     }
+    game_ws_init();
 
     /* Estáticos opcionales en /static (public/). */
     {

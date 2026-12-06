@@ -466,6 +466,16 @@ const char* ws_v1_path(void) {
     return WS_V1_PATH;
 }
 
+int ws_v1_socket_identity(cws_ws_socket_t* s, int64_t* usu_id,
+                          const char** nombre) {
+    if (!s) return 0;
+    ws_identity_t* id = (ws_identity_t*)cws_ws_socket_data(s);
+    if (!id) return 0;
+    if (usu_id) *usu_id = id->usu_id;
+    if (nombre) *nombre = id->nombre;
+    return 1;
+}
+
 int ws_v1_on(const char* event, cws_ws_event_fn cb, void* ud) {
     if (!g_ws || !event || !cb) return CWS_ERR_INVALID;
     return cws_ws_on(g_ws, event, cb, ud);
