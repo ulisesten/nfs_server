@@ -74,4 +74,8 @@ sql_result_t* users_domain_get_public_id(int64_t usu_id);
  */
 sql_result_t* users_domain_list(int64_t exclude_usu_id);
 
+/* Conversaciones 1:1 del usuario (procChatConversacionesCons): una fila por
+ * contacto, con usu_id/usu_id_public/usu_nombre, last_msg_* y unread. */
+sql_result_t* users_domain_conversations(int64_t usu_id);
+
 #endif

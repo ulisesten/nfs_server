@@ -36,6 +36,7 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
 | `cat_usuarios` | [IMPLEMENTADO] | BD | `sql/tables/cat_usuarios.sql` |
 | SP de auth | [IMPLEMENTADO] | BD | `sql/procUsersCons.sql`, `sql/procUsersProc.sql` |
 | Tablas/SP del juego | [PENDIENTE] | BD | diseñar según el juego |
+| Conversaciones (amigos) | [IMPLEMENTADO] | BD | `sql/procChatConversacionesCons.sql` |
 
 ## Notas
 

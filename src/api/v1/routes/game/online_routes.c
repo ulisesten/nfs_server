@@ -685,7 +685,16 @@ static CWS_HANDLER(friends_handler) {
     const jwt_user_t* u = authorization_mobile_request_user(req);
     if (!u) { send_error_json(res, 401, "No autenticado"); return; }
 
-    sql_result_t* rows = users_domain_list(u->usu_id);
+    /* La lista de amigos se deriva de las conversaciones 1:1 existentes
+     * (misma idea que el servidor de mensajería). Si el SP no está aplicado,
+     * se cae a la lista de usuarios con id público. */
+    sql_result_t* rows = users_domain_conversations(u->usu_id);
+    int fromConversations = rows != NULL;
+    if (!rows) {
+        cws_log_warn("friends: procChatConversacionesCons no disponible; "
+                     "usando users_domain_list");
+        rows = users_domain_list(u->usu_id);
+    }
     if (!rows) {
         send_error_json(res, 500, "No se pudo listar amigos");
         return;
@@ -707,7 +716,13 @@ static CWS_HANDLER(friends_handler) {
         first = 0;
         jb_printf(&b, "{\"publicId\":"); jb_q(&b, pid);
         jb_printf(&b, ",\"name\":"); jb_q(&b, name ? name : "");
-        jb_printf(&b, ",\"online\":%d}", ws_v1_user_online(uid));
+        jb_printf(&b, ",\"online\":%d", ws_v1_user_online(uid));
+        if (fromConversations) {
+            int64_t unread = 0;
+            if (row_int(rows, row, "unread", &unread))
+                jb_printf(&b, ",\"unread\":%lld", (long long)unread);
+        }
+        jb_printf(&b, "}");
     }
     jb_printf(&b, "]}}");
     sql_result_free(rows);

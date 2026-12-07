@@ -84,3 +84,13 @@ sudo ./deploy/install-systemd.sh --uninstall
 ```
 
 Desinstala el unit y el binario; conserva `/opt/nfs_server` (datos y `.env`).
+
+## Base de datos
+
+Para que la lista de amigos use las conversaciones, aplica una vez el SP:
+
+```bash
+sqlcmd -S <server> -d <base> -i sql/procChatConversacionesCons.sql
+```
+
+Sin ese SP, el endpoint cae a la lista de usuarios con `usu_id_public`.

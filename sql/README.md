@@ -32,6 +32,18 @@ EXEC dbo.procUsersCons @tipoConsulta=2, @usu_id=1;
 > No insertes usuarios a mano; usa `POST /api/v1/users/` (web) o el flujo de
 > alta que agregues.
 
+## Chat / lista de amigos
+
+La lista de amigos/contactos se deriva de `opr_chat_mensajes` (tabla del
+servidor de mensajería). Si la base ya tiene el chat, aplica una vez:
+
+```bash
+sqlcmd -S <server> -d <base> -i sql/procChatConversacionesCons.sql
+```
+
+Si el SP no existe, `GET /api/v1/game/friends` cae a la lista de usuarios con
+`usu_id_public` y deja un aviso en el log.
+
 ## Cambiar de base
 
 La base está en `AUTH_DB`/`AUTH_MOBILE_DB` (`core/authorization*.h`) y

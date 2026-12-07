@@ -216,6 +216,25 @@ sql_result_t* users_domain_get_public_id(int64_t usu_id) {
     return out;
 }
 
+sql_result_t* users_domain_conversations(int64_t usu_id) {
+    if (!g_sql || usu_id <= 0) return NULL;
+
+    sql_param_t params[1];
+    params[0].name = "usu_id";
+    params[0].type = SQL_PT_INT;
+    params[0].val.as_int = usu_id;
+
+    sql_result_t* out = (sql_result_t*)calloc(1, sizeof(*out));
+    if (!out) return NULL;
+    int rc = sql_eject_store(g_sql, "procChatConversacionesCons", USERS_DB,
+                             params, 1, out);
+    if (rc != CWS_OK) {
+        sql_result_free(out);
+        return NULL;
+    }
+    return out;
+}
+
 sql_result_t* users_domain_list(int64_t exclude_usu_id) {
     if (!g_sql) return NULL;
 

@@ -6,3 +6,5 @@ build*/
 *.zst
 
 .env
+
+test_auth.local.http

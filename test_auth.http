@@ -1,9 +1,12 @@
 ### nfs_server — auth web (cookies) + móvil (Bearer)
-### VS Code REST Client / IntelliJ HTTP Client. IGNORADO por git.
+### Plantilla SIN credenciales reales. Copia a test_auth.local.http
+### (ignorado por git) y pon ahí tus datos.
+
+### VS Code REST Client / IntelliJ HTTP Client.
 
 @host = http://127.0.0.1:8090
-@correo = cws_test_user@test.local
-@password = TestPass123
+@correo = tu_correo@example.com
+@password = tu_contrasena
 
 ### =================== WEB (cookies + CSRF + IP) ===================
 
