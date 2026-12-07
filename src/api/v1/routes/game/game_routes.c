@@ -127,8 +127,10 @@ cws_router_t* game_routes(void) {
 
     cws_router_add(r, CWS_M_GET, "/ping", game_ping_handler);
 
-    /* Rutas protegidas por Bearer. Agrega aquí los endpoints del juego:
-     *   cws_router_add(prot, CWS_M_POST, "/match", game_match_handler);
+    /* Rutas protegidas por Bearer. cws concatena el prefijo del mount con la
+     * ruta interna: "/session" + "/" = GET /api/v1/game/session.
+     * Para otra ruta protegida, crea otro sub-router con el mismo middleware
+     * y móntalo en su prefijo (ver online_routes.c: /friends, /setup).
      */
     cws_router_t* prot = cws_router_new();
     if (prot) {
@@ -137,7 +139,7 @@ cws_router_t* game_routes(void) {
         cws_router_mount(r, "/session", prot);
     }
 
-    /* Multijugador: /version, /setup y /sessions/* */
+    /* Multijugador: /version, /setup, /friends y /sessions/* */
     online_routes_register(r);
     return r;
 }

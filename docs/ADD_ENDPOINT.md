@@ -71,15 +71,38 @@ static CWS_HANDLER(game_profile_handler) {
 En el router:
 
 ```c
+/* cws concatena el prefijo del mount + la ruta interna. */
 cws_router_t* prot = cws_router_new();
 if (prot) {
     cws_router_use(prot, cws_mw_authorization_mobile_verify);
-    cws_router_add(prot, CWS_M_GET, "/profile", game_profile_handler);
+    cws_router_add(prot, CWS_M_GET, "/", game_profile_handler);
     cws_router_mount(r, "/profile", prot);
 }
 ```
 
 Ruta final: `GET /api/v1/game/profile`.
+
+Para varias rutas protegidas usa **un sub-router por prefijo**. cws no
+matchea un sub-router montado en `/` (el nodo raíz no se recorre):
+
+```c
+static int mount_bearer(cws_router_t* r, const char* path,
+                        cws_method_t method, cws_handler_t handler) {
+    cws_router_t* sub = cws_router_new();
+    if (!sub) return CWS_ERR_NOMEM;
+    cws_router_use(sub, cws_mw_authorization_mobile_verify);
+    cws_router_add(sub, method, "/", handler);
+    return cws_router_mount(r, path, sub);
+}
+
+mount_bearer(r, "/profile", CWS_M_GET,  game_profile_handler);
+mount_bearer(r, "/match",   CWS_M_POST, game_match_handler);
+```
+
+Rutas finales: `/api/v1/game/profile` y `/api/v1/game/match`.
+
+Alternativa con prefijo común: monta un sub-router en `/private` con rutas
+`/profile` y `/match` → `/api/v1/game/private/profile`, etc.
 
 Header que envía el cliente:
 

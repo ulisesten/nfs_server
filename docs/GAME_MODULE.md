@@ -77,11 +77,18 @@ static CWS_HANDLER(game_matches_handler) {
 }
 ```
 
-Regístrala en el sub-router protegido:
+Regístrala como sub-router protegido (cws concatena prefijo + ruta interna):
 
 ```c
-cws_router_add(prot, CWS_M_GET, "/matches", game_matches_handler);
+cws_router_t* matches = cws_router_new();
+if (matches) {
+    cws_router_use(matches, cws_mw_authorization_mobile_verify);
+    cws_router_add(matches, CWS_M_GET, "/", game_matches_handler);
+    cws_router_mount(r, "/matches", matches);
+}
 ```
+
+Ruta final: `GET /api/v1/game/matches`.
 
 ## 2. Evento WebSocket
 
@@ -108,7 +115,62 @@ Para emitir a un usuario concreto:
 ws_v1_emit_to_user(usu_id, "game.match_start", json, len);
 ```
 
-## 3. Reglas
+## 3. Lista de amigos / contactos
+
+Ya está implementada en `src/api/v1/routes/game/online_routes.c`
+(`friends_handler`).
+
+**Endpoint**
+
+```http
+GET /api/v1/game/friends
+Authorization: Bearer <access_token>
+```
+
+**Flujo**
+
+1. `GET|POST /api/v1/game/setup` — asegura el `usu_id_public` propio.
+2. `GET /api/v1/game/friends` — lista de contactos.
+
+**Respuesta**
+
+```json
+{
+  "success": true,
+  "error": 0,
+  "data": {
+    "friends": [
+      {"publicId": "Ny5IiLev59ia", "name": "ChatA", "online": 0, "unread": 2},
+      {"publicId": "-qvmwm-IV46V", "name": "Ulises", "online": 1, "unread": 1}
+    ]
+  }
+}
+```
+
+- `publicId` = `cat_usuarios.usu_id_public` (12 chars). Es el id que se usa
+  para invitar/crear salas; **no** se expone `usu_id`.
+- `online` = `ws_v1_user_online(usu_id)`.
+- `unread` = mensajes sin leer de esa conversación (solo si se pudo usar el SP
+  de conversaciones).
+
+**Origen de los datos**
+
+- `users_domain_conversations()` → `procChatConversacionesCons`
+  (`sql/procChatConversacionesCons.sql`), derivado de `opr_chat_mensajes`:
+  una fila por conversación, ordenada por último mensaje.
+- Si el SP no está aplicado, cae a `users_domain_list()` (todos los usuarios
+  con `usu_id_public`) y deja un warning en el log. En ese modo no hay
+  `unread` y la lista **no** es realmente de contactos.
+- Sin conversaciones, la lista sale vacía. No hay tabla de contactos aparte;
+  para solicitudes de amistad/bloqueo hay que crear tablas y endpoints.
+
+**SQL requerido**
+
+```bash
+sqlcmd -S <server> -d <base> -i sql/procChatConversacionesCons.sql
+```
+
+## 4. Reglas
 
 - El usuario sale **siempre** del token, nunca del payload.
 - No exponer `usu_id` de otros usuarios; usa ids públicos del juego.

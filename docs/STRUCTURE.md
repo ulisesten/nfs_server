@@ -139,6 +139,8 @@ Los del juego se registran con `ws_v1_on("game.xxx", handler, NULL)`.
 | proteger una ruta con Bearer | sub-router con `cws_mw_authorization_mobile_verify` |
 | proteger con cookie web | sub-router con `cws_mw_authorization_verify` |
 | agregar evento WS | `ws_v1_on()` desde el init del módulo |
+| lista de amigos/presencia | `online_routes.c` (`friends_handler`) |
+| salas 1v1 / lobby | `online_routes.c` + `online_domain.c` |
 | emitir a un usuario | `ws_v1_emit_to_user(usu_id, ...)` |
 | agregar una variable `.env` | `scripts/gen_env_hashes.sh CLAVE` + `core/configuration.c` |
 | montar un módulo nuevo | `src/main.c` (`cws_app_mount`) |
