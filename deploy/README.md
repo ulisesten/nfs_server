@@ -20,7 +20,7 @@ El instalador:
    - `/opt/nfs_server/public/`
    - `/etc/systemd/system/nfs-server.service`
 4. Etiqueta con `restorecon` (SELinux de Fedora).
-5. `systemctl enable --now nfs-server`.
+5. `systemctl enable nfs-server` y `systemctl restart nfs-server`.
 
 ## Configuración
 

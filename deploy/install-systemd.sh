@@ -94,7 +94,8 @@ fi
 
 # 6) Arranque automático.
 systemctl daemon-reload
-systemctl enable --now "$SERVICE"
+systemctl enable "$SERVICE"
+systemctl restart "$SERVICE"
 
 echo
 systemctl --no-pager --full status "$SERVICE" || true
