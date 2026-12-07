@@ -22,6 +22,8 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
 | Salas 1v1 (crear/listar/unirse) | [IMPLEMENTADO] | Servidor | `src/api/v1/routes/game/online_{routes,domain}.c` |
 | Lobby (ready/start/heartbeat/kick/leave) | [IMPLEMENTADO] | Servidor | `POST /api/v1/game/sessions/:id/*` |
 | Lockstep + hashes de estado | [IMPLEMENTADO] | Servidor | WS `race.input`, `race.hash`, `race.desync` |
+| Amigos y presencia | [IMPLEMENTADO] | Servidor | `GET /api/v1/game/friends` + `ws_v1_user_online` |
+| Invitaciones a sala | [IMPLEMENTADO] | Servidor | `POST /api/v1/game/sessions/:id/invite`, WS `game.invite` |
 | Matchmaking por ranking | [PENDIENTE] | Servidor | v1 usa lista de salas públicas |
 | Ranking / historial persistente | [PENDIENTE] | Servidor | requiere tablas y SP propios |
 | TLS / nginx / servicio systemd | [OPS] | Operación | pendiente de desplegar |

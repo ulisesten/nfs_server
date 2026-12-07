@@ -188,6 +188,34 @@ static const char* result_str(const sql_result_t* r, const char* name) {
     return NULL;
 }
 
+static const char* row_str(const sql_result_t* r, const sql_row_t* row,
+                           const char* name) {
+    if (!r || !row || !name) return NULL;
+    for (size_t c = 0; c < r->ncols && c < row->ncols; c++) {
+        if (r->columns[c].name && strcmp(r->columns[c].name, name) == 0) {
+            const sql_value_t* v = &row->cols[c];
+            if (!v->is_null && v->type == SQL_COL_STRING)
+                return v->val.as_string;
+        }
+    }
+    return NULL;
+}
+
+static int row_int(const sql_result_t* r, const sql_row_t* row,
+                   const char* name, int64_t* out) {
+    if (!r || !row || !name || !out) return 0;
+    for (size_t c = 0; c < r->ncols && c < row->ncols; c++) {
+        if (r->columns[c].name && strcmp(r->columns[c].name, name) == 0) {
+            const sql_value_t* v = &row->cols[c];
+            if (!v->is_null && v->type == SQL_COL_INT) {
+                *out = v->val.as_int;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 static int ensure_public_id(int64_t usu_id, char* out, size_t cap) {
     if (!out || cap == 0) return 0;
     out[0] = '\0';
@@ -651,6 +679,133 @@ static CWS_HANDLER(session_kick_handler) {
     broadcast_session(&s, "session.state", 1);
 }
 
+/* --- friends / invites ------------------------------------------------- */
+
+static CWS_HANDLER(friends_handler) {
+    const jwt_user_t* u = authorization_mobile_request_user(req);
+    if (!u) { send_error_json(res, 401, "No autenticado"); return; }
+
+    sql_result_t* rows = users_domain_list(u->usu_id);
+    if (!rows) {
+        send_error_json(res, 500, "No se pudo listar amigos");
+        return;
+    }
+
+    char body[16384];
+    json_buf_t b;
+    jb_init(&b, body, sizeof(body));
+    jb_printf(&b, "{\"success\":true,\"error\":0,\"data\":{\"friends\":[");
+    int first = 1;
+    for (size_t i = 0; i < rows->nrows; i++) {
+        const sql_row_t* row = &rows->rows[i];
+        const char* pid = row_str(rows, row, "usu_id_public");
+        const char* name = row_str(rows, row, "usu_nombre");
+        int64_t uid = 0;
+        if (!pid || !*pid) continue;
+        if (!row_int(rows, row, "usu_id", &uid)) continue;
+        if (!first) jb_printf(&b, ",");
+        first = 0;
+        jb_printf(&b, "{\"publicId\":"); jb_q(&b, pid);
+        jb_printf(&b, ",\"name\":"); jb_q(&b, name ? name : "");
+        jb_printf(&b, ",\"online\":%d}", ws_v1_user_online(uid));
+    }
+    jb_printf(&b, "]}}");
+    sql_result_free(rows);
+    if (!b.ok) {
+        send_error_json(res, 500, "Lista de amigos demasiado grande");
+        return;
+    }
+    send_json(res, body);
+}
+
+static CWS_HANDLER(session_invite_handler) {
+    const jwt_user_t* u = authorization_mobile_request_user(req);
+    if (!u) { send_error_json(res, 401, "No autenticado"); return; }
+
+    char* id = path_param_dup(req, "id");
+    char* body = body_dup(req);
+    if (!id) { free(body); send_error_json(res, 400, "Falta sessionId"); return; }
+
+    char* target = NULL;
+    if (body) jwt_json_get_string(body, "publicId", &target);
+    if (!target || !*target) {
+        free(id); free(body);
+        send_error_json(res, 400, "Falta publicId");
+        return;
+    }
+
+    online_session_t s;
+    int rc = online_get(id, &s);
+    if (rc != ONLINE_OK) {
+        free(id); free(body); free(target);
+        send_rc(res, rc);
+        return;
+    }
+    if (s.host_usu != u->usu_id) {
+        free(id); free(body); free(target);
+        send_error_json(res, 403, "Solo el host puede invitar");
+        return;
+    }
+
+    sql_result_t* rows = users_domain_by_public_id(target);
+    int64_t target_usu = 0;
+    char target_name[ONLINE_NAME_LEN + 1];
+    target_name[0] = '\0';
+    if (rows && rows->nrows > 0) {
+        row_int(rows, &rows->rows[0], "usu_id", &target_usu);
+        const char* name = row_str(rows, &rows->rows[0], "usu_nombre");
+        if (name) snprintf(target_name, sizeof(target_name), "%s", name);
+    }
+    sql_result_free(rows);
+    if (target_usu <= 0) {
+        free(id); free(body); free(target);
+        send_error_json(res, 404, "Amigo no encontrado");
+        return;
+    }
+
+    char public_id[ONLINE_PUBLIC_LEN + 1];
+    if (!ensure_public_id(u->usu_id, public_id, sizeof(public_id))) {
+        free(id); free(body); free(target);
+        send_error_json(res, 500, "No se pudo obtener el id publico");
+        return;
+    }
+
+    char sess[ONLINE_JSON_MAX];
+    if (!session_json(&s, 1, sess, sizeof(sess))) {
+        free(id); free(body); free(target);
+        send_error_json(res, 500, "No se pudo serializar la sala");
+        return;
+    }
+    char esc_pid[64], esc_name[256], esc_target[64];
+    json_escape_to(esc_pid, sizeof(esc_pid), public_id);
+    json_escape_to(esc_name, sizeof(esc_name), u->usu_nombre ? u->usu_nombre : "");
+    json_escape_to(esc_target, sizeof(esc_target), target);
+
+    char payload[ONLINE_JSON_MAX + 512];
+    int n = snprintf(payload, sizeof(payload),
+                     "{\"session\":%s,\"from\":{\"publicId\":\"%s\","
+                     "\"name\":\"%s\"}}",
+                     sess, esc_pid, esc_name);
+    int delivered = 0;
+    if (n > 0 && (size_t)n < sizeof(payload)) {
+        delivered = ws_v1_user_online(target_usu) ? 1 : 0;
+        ws_v1_emit_to_user(target_usu, "game.invite", payload, (size_t)n);
+    }
+
+    char resp[256];
+    int rn = snprintf(resp, sizeof(resp),
+                      "{\"success\":true,\"error\":0,\"data\":{"
+                      "\"targetPublicId\":\"%s\",\"targetName\":\"%s\","
+                      "\"online\":%d}}",
+                      esc_target, target_name, delivered);
+    free(id); free(body); free(target);
+    if (rn < 0 || (size_t)rn >= sizeof(resp)) {
+        send_error_json(res, 500, "Respuesta demasiado grande");
+        return;
+    }
+    send_json(res, resp);
+}
+
 /* --- method dispatchers (una ruta raíz por método) -------------------- */
 
 static CWS_HANDLER(setup_dispatch) {
@@ -854,6 +1009,13 @@ void online_routes_register(cws_router_t* r) {
         cws_router_mount(r, "/setup", setup);
     }
 
+    cws_router_t* friends = cws_router_new();
+    if (friends) {
+        cws_router_use(friends, cws_mw_authorization_mobile_verify);
+        cws_router_add(friends, CWS_M_GET, "/", friends_handler);
+        cws_router_mount(r, "/friends", friends);
+    }
+
     cws_router_t* sessions = cws_router_new();
     if (sessions) {
         cws_router_use(sessions, cws_mw_authorization_mobile_verify);
@@ -866,6 +1028,7 @@ void online_routes_register(cws_router_t* r) {
         cws_router_add(sessions, CWS_M_POST, "/:id/heartbeat",
                        session_heartbeat_handler);
         cws_router_add(sessions, CWS_M_POST, "/:id/kick", session_kick_handler);
+        cws_router_add(sessions, CWS_M_POST, "/:id/invite", session_invite_handler);
         cws_router_mount(r, "/sessions", sessions);
     }
 }
