@@ -1,0 +1,34 @@
+[Unit]
+Description=NFS4 online server (nfs_server)
+Documentation=https://github.com/ulisesten/nfs_server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nfs
+Group=nfs
+WorkingDirectory=/opt/nfs_server
+ExecStart=/usr/local/bin/nfs_server
+SyslogIdentifier=nfs_server
+
+# El servidor lee .env desde WorkingDirectory (/opt/nfs_server/.env).
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+LimitNOFILE=65535
+
+# Endurecimiento razonable para Fedora Server.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
