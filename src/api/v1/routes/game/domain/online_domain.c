@@ -136,6 +136,8 @@ int online_create(int64_t host_usu, const char* public_id, const char* name,
         s->players[0].ready = 0;
         s->players[0].online = 0;
         s->players[0].slot = 0;
+        s->players[0].car = 0;
+        s->players[0].car_valid = 0;
         copy_out(s, out);
         rc = ONLINE_OK;
         break;
@@ -177,6 +179,8 @@ int online_join(const char* id, int64_t usu_id, const char* public_id,
             s->players[i].ready = 0;
             s->players[i].online = 0;
             s->players[i].slot = i;
+            s->players[i].car = 0;
+            s->players[i].car_valid = 0;
             s->player_count++;
             s->updated = (int64_t)time(NULL);
             copy_out(s, out);
@@ -257,6 +261,59 @@ int online_ready(const char* id, int64_t usu_id, int ready,
     return rc;
 }
 
+int online_set_car(const char* id, int64_t usu_id, int car,
+                   online_session_t* out) {
+    if (!id || !*id || usu_id <= 0 || car < 0) return ONLINE_ERR_INVALID;
+    int rc = ONLINE_ERR_NOTFOUND;
+    pthread_mutex_lock(&g_lock);
+    online_session_t* s = find_locked(id);
+    if (!s) {
+        rc = ONLINE_ERR_NOTFOUND;
+    } else {
+        int slot = user_slot_locked(s, usu_id);
+        if (slot < 0) {
+            rc = ONLINE_ERR_FORBIDDEN;
+        } else if (strcmp(s->state, "lobby") != 0) {
+            rc = ONLINE_ERR_STATE;
+        } else {
+            s->players[slot].car = car;
+            s->players[slot].car_valid = 1;
+            s->players[slot].ready = 1;
+            s->updated = (int64_t)time(NULL);
+            copy_out(s, out);
+            rc = ONLINE_OK;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+int online_set_track(const char* id, int64_t usu_id, const char* track_id,
+                     online_session_t* out) {
+    if (!id || !*id || usu_id <= 0 || !track_id || !*track_id)
+        return ONLINE_ERR_INVALID;
+    if (strlen(track_id) >= sizeof(((online_settings_t*)0)->track))
+        return ONLINE_ERR_INVALID;
+    int rc = ONLINE_ERR_NOTFOUND;
+    pthread_mutex_lock(&g_lock);
+    online_session_t* s = find_locked(id);
+    if (!s) {
+        rc = ONLINE_ERR_NOTFOUND;
+    } else if (s->host_usu != usu_id) {
+        rc = ONLINE_ERR_FORBIDDEN;
+    } else if (strcmp(s->state, "lobby") != 0) {
+        rc = ONLINE_ERR_STATE;
+    } else {
+        snprintf(s->settings.track, sizeof(s->settings.track), "%s",
+                 track_id);
+        s->updated = (int64_t)time(NULL);
+        copy_out(s, out);
+        rc = ONLINE_OK;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
 int online_start(const char* id, int64_t usu_id, online_session_t* out) {
     if (!id || !*id || usu_id <= 0) return ONLINE_ERR_INVALID;
     int rc = ONLINE_ERR_NOTFOUND;
@@ -269,7 +326,8 @@ int online_start(const char* id, int64_t usu_id, online_session_t* out) {
     } else if (strcmp(s->state, "lobby") != 0) {
         rc = ONLINE_ERR_STATE;
     } else if (s->player_count != ONLINE_MAX_PLAYERS ||
-               !s->players[0].ready || !s->players[1].ready) {
+               !s->players[0].ready || !s->players[1].ready ||
+               !s->players[0].car_valid || !s->players[1].car_valid) {
         rc = ONLINE_ERR_STATE;
     } else {
         uint64_t mix = (uint64_t)time(NULL) ^ ((uint64_t)getpid() << 16);

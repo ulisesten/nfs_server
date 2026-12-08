@@ -141,7 +141,7 @@ Authorization: Bearer <access_token>
   "data": {
     "friends": [
       {"publicId": "Ny5IiLev59ia", "name": "ChatA", "online": 0, "unread": 2},
-      {"publicId": "-qvmwm-IV46V", "name": "Ulises", "online": 1, "unread": 1}
+      {"publicId": "kXjl36K9cgtn", "name": "Ulises", "online": 1, "unread": 1}
     ]
   }
 }

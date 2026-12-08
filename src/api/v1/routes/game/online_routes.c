@@ -350,8 +350,10 @@ static int session_json(const online_session_t* s, int include_code,
         first = 0;
         jb_printf(&b, "{\"publicId\":"); jb_q(&b, p->public_id);
         jb_printf(&b, ",\"displayName\":"); jb_q(&b, p->name);
-        jb_printf(&b, ",\"slot\":%d,\"ready\":%d,\"host\":%d,\"online\":%d}",
-                  p->slot, p->ready, p->usu_id == s->host_usu, p->online);
+        jb_printf(&b, ",\"slot\":%d,\"ready\":%d,\"host\":%d,\"online\":%d,"
+                  "\"car\":%d,\"carValid\":%d}",
+                  p->slot, p->ready, p->usu_id == s->host_usu, p->online,
+                  p->car, p->car_valid);
     }
     jb_printf(&b, "],\"race\":{\"seed\":%lld,\"startTick\":%d,\"tickRate\":30,"
                   "\"protocol\":1},\"createdAt\":%lld,\"updatedAt\":%lld}",
@@ -995,6 +997,85 @@ static void ws_race_hash(cws_ws_socket_t* s, const char* event,
     free(id);
 }
 
+static void ws_lobby_car(cws_ws_socket_t* s, const char* event,
+                         const void* data, size_t len, void* ud) {
+    (void)event; (void)ud;
+    int64_t usu_id = 0;
+    if (!ws_v1_socket_identity(s, &usu_id, NULL) || !data || len == 0 ||
+        len > 512) {
+        ws_error(s, "car inválido");
+        return;
+    }
+    char* body = (char*)malloc(len + 1);
+    if (!body) return;
+    memcpy(body, data, len);
+    body[len] = '\0';
+    char* id = NULL;
+    int64_t car = 0;
+    jwt_json_get_string(body, "sessionId", &id);
+    jwt_json_get_int(body, "car", &car);
+    free(body);
+    if (!id || !*id || car < 0 || car > 0xFFFF) {
+        free(id);
+        ws_error(s, "car inválido");
+        return;
+    }
+    online_session_t sess;
+    int rc = online_set_car(id, usu_id, (int)car, &sess);
+    if (rc != ONLINE_OK) {
+        free(id);
+        ws_error(s, "no se pudo guardar el coche");
+        return;
+    }
+    char room[64];
+    session_room(id, room, sizeof(room));
+    char json[ONLINE_JSON_MAX];
+    if (session_json(&sess, 1, json, sizeof(json)))
+        cws_ws_to(ws_v1_hub(), room, "session.state", json, strlen(json));
+    free(id);
+}
+
+static void ws_lobby_track(cws_ws_socket_t* s, const char* event,
+                           const void* data, size_t len, void* ud) {
+    (void)event; (void)ud;
+    int64_t usu_id = 0;
+    if (!ws_v1_socket_identity(s, &usu_id, NULL) || !data || len == 0 ||
+        len > 512) {
+        ws_error(s, "ruta inválida");
+        return;
+    }
+    char* body = (char*)malloc(len + 1);
+    if (!body) return;
+    memcpy(body, data, len);
+    body[len] = '\0';
+    char* id = NULL;
+    char* track = NULL;
+    jwt_json_get_string(body, "sessionId", &id);
+    jwt_json_get_string(body, "trackId", &track);
+    free(body);
+    if (!id || !*id || !track || !*track) {
+        free(id);
+        free(track);
+        ws_error(s, "ruta inválida");
+        return;
+    }
+    online_session_t sess;
+    int rc = online_set_track(id, usu_id, track, &sess);
+    if (rc != ONLINE_OK) {
+        free(id);
+        free(track);
+        ws_error(s, "no se pudo guardar la ruta");
+        return;
+    }
+    char room[64];
+    session_room(id, room, sizeof(room));
+    char json[ONLINE_JSON_MAX];
+    if (session_json(&sess, 1, json, sizeof(json)))
+        cws_ws_to(ws_v1_hub(), room, "session.state", json, strlen(json));
+    free(id);
+    free(track);
+}
+
 static void ws_net_ping(cws_ws_socket_t* s, const char* event,
                         const void* data, size_t len, void* ud) {
     (void)event; (void)ud;
@@ -1005,6 +1086,8 @@ void online_ws_init(void) {
     ws_v1_on("session.join", ws_session_join, NULL);
     ws_v1_on("race.input", ws_race_input, NULL);
     ws_v1_on("race.hash", ws_race_hash, NULL);
+    ws_v1_on("lobby.car", ws_lobby_car, NULL);
+    ws_v1_on("lobby.track", ws_lobby_track, NULL);
     ws_v1_on("net.ping", ws_net_ping, NULL);
 }
 

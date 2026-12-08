@@ -37,6 +37,8 @@ typedef struct online_player {
     int ready;
     int online;
     int slot;
+    int car;
+    int car_valid;
 } online_player_t;
 
 typedef struct online_session {
@@ -83,6 +85,10 @@ int online_list(online_session_t* out, int max);
 
 int online_ready(const char* id, int64_t usu_id, int ready,
                  online_session_t* out);
+int online_set_car(const char* id, int64_t usu_id, int car,
+                   online_session_t* out);
+int online_set_track(const char* id, int64_t usu_id, const char* track_id,
+                     online_session_t* out);
 int online_start(const char* id, int64_t usu_id, online_session_t* out);
 int online_leave(const char* id, int64_t usu_id, online_session_t* out);
 int online_patch(const char* id, int64_t usu_id,
