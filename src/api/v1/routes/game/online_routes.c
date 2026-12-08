@@ -333,6 +333,7 @@ static int session_json(const online_session_t* s, int include_code,
         jb_printf(&b, ",\"joinCode\":"); jb_q(&b, s->join_code);
     }
     jb_printf(&b, ",\"state\":"); jb_q(&b, s->state);
+    jb_printf(&b, ",\"phase\":"); jb_q(&b, s->phase);
     jb_printf(&b, ",\"settings\":{");
     jb_printf(&b, "\"name\":"); jb_q(&b, s->settings.name);
     jb_printf(&b, ",\"mode\":"); jb_q(&b, s->settings.mode);
@@ -946,6 +947,81 @@ static void ws_race_input(cws_ws_socket_t* s, const char* event,
     free(id);
 }
 
+static void ws_lobby_phase(cws_ws_socket_t* s, const char* event,
+                            const void* data, size_t len, void* ud) {
+    (void)event; (void)ud;
+    int64_t usu_id = 0;
+    if (!ws_v1_socket_identity(s, &usu_id, NULL) || !data || len == 0 ||
+        len > 256) {
+        ws_error(s, "fase inválida");
+        return;
+    }
+    char* body = (char*)malloc(len + 1);
+    if (!body) return;
+    memcpy(body, data, len);
+    body[len] = '\0';
+    char* id = NULL;
+    char* phase = NULL;
+    jwt_json_get_string(body, "sessionId", &id);
+    jwt_json_get_string(body, "phase", &phase);
+    free(body);
+    if (!id || !*id || !phase || !*phase) {
+        free(id);
+        free(phase);
+        ws_error(s, "fase inválida");
+        return;
+    }
+    online_session_t sess;
+    int rc = online_set_phase(id, usu_id, phase, &sess);
+    if (rc != ONLINE_OK) {
+        free(id);
+        free(phase);
+        ws_error(s, "no se pudo cambiar la fase");
+        return;
+    }
+    char room[64];
+    session_room(id, room, sizeof(room));
+    char json[ONLINE_JSON_MAX];
+    if (session_json(&sess, 1, json, sizeof(json)))
+        cws_ws_to(ws_v1_hub(), room, "session.state", json, strlen(json));
+    free(id);
+    free(phase);
+}
+
+static void ws_race_simready(cws_ws_socket_t* s, const char* event,
+                             const void* data, size_t len, void* ud) {
+    (void)event; (void)ud;
+    int64_t usu_id = 0;
+    if (!ws_v1_socket_identity(s, &usu_id, NULL) || !data || len == 0 ||
+        len > 256) {
+        ws_error(s, "simready inválido");
+        return;
+    }
+    char* body = (char*)malloc(len + 1);
+    if (!body) return;
+    memcpy(body, data, len);
+    body[len] = '\0';
+    char* id = NULL;
+    jwt_json_get_string(body, "sessionId", &id);
+    free(body);
+    if (!id || !*id) {
+        free(id);
+        ws_error(s, "sessionId requerido");
+        return;
+    }
+    int both = 0;
+    online_session_t sess;
+    int rc = online_sim_ready(id, usu_id, &both, &sess);
+    if (rc != ONLINE_OK) {
+        free(id);
+        ws_error(s, "simready no válido para esta sala");
+        return;
+    }
+    if (both)
+        broadcast_session(&sess, "race.go", 1);
+    free(id);
+}
+
 static void ws_race_hash(cws_ws_socket_t* s, const char* event,
                          const void* data, size_t len, void* ud) {
     (void)event; (void)ud;
@@ -1085,9 +1161,11 @@ static void ws_net_ping(cws_ws_socket_t* s, const char* event,
 void online_ws_init(void) {
     ws_v1_on("session.join", ws_session_join, NULL);
     ws_v1_on("race.input", ws_race_input, NULL);
+    ws_v1_on("race.simready", ws_race_simready, NULL);
     ws_v1_on("race.hash", ws_race_hash, NULL);
     ws_v1_on("lobby.car", ws_lobby_car, NULL);
     ws_v1_on("lobby.track", ws_lobby_track, NULL);
+    ws_v1_on("lobby.phase", ws_lobby_phase, NULL);
     ws_v1_on("net.ping", ws_net_ping, NULL);
 }
 

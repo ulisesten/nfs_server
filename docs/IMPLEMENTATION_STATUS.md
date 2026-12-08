@@ -24,6 +24,8 @@ Fuente única de verdad. Marcar `[IMPLEMENTADO]`, `[PARCIAL]`, `[CLIENTE]`,
 | Lockstep + hashes de estado | [IMPLEMENTADO] | Servidor | WS `race.input`, `race.hash`, `race.desync` |
 | Lobby de coche/ruta por WSS | [IMPLEMENTADO] | Servidor | WS `lobby.car`, `lobby.track`; `carValid` en `session.state` |
 | Start solo con ambos coches | [IMPLEMENTADO] | Servidor | `online_start` exige `carValid` de los dos jugadores |
+| Fases de lobby por WSS | [IMPLEMENTADO] | Servidor | WS `lobby.phase` (`route`/`car`) en `session.state` |
+| Barrera de simulacion | [IMPLEMENTADO] | Servidor | WS `race.simready` / `race.go` cuando ambos cargaron |
 | Amigos y presencia | [IMPLEMENTADO] | Servidor | `GET /api/v1/game/friends` + `ws_v1_user_online` |
 | Invitaciones a sala | [IMPLEMENTADO] | Servidor | `POST /api/v1/game/sessions/:id/invite`, WS `game.invite` |
 | Matchmaking por ranking | [PENDIENTE] | Servidor | v1 usa lista de salas públicas |

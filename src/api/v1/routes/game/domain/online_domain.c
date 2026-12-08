@@ -123,6 +123,7 @@ int online_create(int64_t host_usu, const char* public_id, const char* name,
         s->host_usu = host_usu;
         copy_settings(&s->settings, settings);
         snprintf(s->state, sizeof(s->state), "%s", "lobby");
+        snprintf(s->phase, sizeof(s->phase), "%s", "route");
         s->seed = 0;
         s->start_tick = 0;
         s->player_count = 1;
@@ -334,10 +335,64 @@ int online_start(const char* id, int64_t usu_id, online_session_t* out) {
         for (int i = 0; i < ONLINE_ID_LEN; i++)
             mix = mix * 131u + (uint8_t)s->id[i];
         snprintf(s->state, sizeof(s->state), "%s", "racing");
+        snprintf(s->phase, sizeof(s->phase), "%s", "race");
         s->seed = (int64_t)(mix & 0x7FFFFFFFFFFFFFFFull);
         if (s->seed == 0) s->seed = 1;
         s->start_tick = 0;
+        s->sim_ready[0] = s->sim_ready[1] = 0;
         s->hash_valid[0] = s->hash_valid[1] = 0;
+        s->updated = (int64_t)time(NULL);
+        copy_out(s, out);
+        rc = ONLINE_OK;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+int online_sim_ready(const char* id, int64_t usu_id, int* both_ready,
+                     online_session_t* out) {
+    if (!id || !*id || usu_id <= 0) return ONLINE_ERR_INVALID;
+    if (both_ready) *both_ready = 0;
+    int rc = ONLINE_ERR_NOTFOUND;
+    pthread_mutex_lock(&g_lock);
+    online_session_t* s = find_locked(id);
+    if (!s) {
+        rc = ONLINE_ERR_NOTFOUND;
+    } else {
+        int slot = user_slot_locked(s, usu_id);
+        if (slot < 0) {
+            rc = ONLINE_ERR_FORBIDDEN;
+        } else if (strcmp(s->state, "racing") != 0) {
+            rc = ONLINE_ERR_STATE;
+        } else {
+            s->sim_ready[slot] = 1;
+            if (s->sim_ready[0] && s->sim_ready[1] && both_ready)
+                *both_ready = 1;
+            s->updated = (int64_t)time(NULL);
+            copy_out(s, out);
+            rc = ONLINE_OK;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+int online_set_phase(const char* id, int64_t usu_id, const char* phase,
+                     online_session_t* out) {
+    if (!id || !*id || usu_id <= 0 || !phase || !*phase ||
+        (strcmp(phase, "route") != 0 && strcmp(phase, "car") != 0))
+        return ONLINE_ERR_INVALID;
+    int rc = ONLINE_ERR_NOTFOUND;
+    pthread_mutex_lock(&g_lock);
+    online_session_t* s = find_locked(id);
+    if (!s) {
+        rc = ONLINE_ERR_NOTFOUND;
+    } else if (s->host_usu != usu_id) {
+        rc = ONLINE_ERR_FORBIDDEN;
+    } else if (strcmp(s->state, "lobby") != 0) {
+        rc = ONLINE_ERR_STATE;
+    } else {
+        snprintf(s->phase, sizeof(s->phase), "%s", phase);
         s->updated = (int64_t)time(NULL);
         copy_out(s, out);
         rc = ONLINE_OK;

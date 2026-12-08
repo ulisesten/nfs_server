@@ -48,6 +48,7 @@ typedef struct online_session {
     int64_t host_usu;
     online_settings_t settings;
     char state[12];                  /* lobby | countdown | racing | results */
+    char phase[12];                  /* route | car (fase del lobby) */
     int64_t seed;
     int start_tick;
     int player_count;
@@ -56,6 +57,7 @@ typedef struct online_session {
     int64_t updated;
 
     /* Último hash de estado por slot, para detectar desincronización. */
+    int sim_ready[ONLINE_MAX_PLAYERS];
     int hash_valid[ONLINE_MAX_PLAYERS];
     int64_t hash_tick[ONLINE_MAX_PLAYERS];
     uint32_t hash_value[ONLINE_MAX_PLAYERS];
@@ -88,6 +90,13 @@ int online_ready(const char* id, int64_t usu_id, int ready,
 int online_set_car(const char* id, int64_t usu_id, int car,
                    online_session_t* out);
 int online_set_track(const char* id, int64_t usu_id, const char* track_id,
+                     online_session_t* out);
+/* Marca que el cliente ya cargo la pista y puede simular. Si ambos estan
+ * listos, deja *both_ready=1 para que el router emita race.go. */
+int online_sim_ready(const char* id, int64_t usu_id, int* both_ready,
+                     online_session_t* out);
+/* Fase del lobby controlada por el host: "route" o "car". */
+int online_set_phase(const char* id, int64_t usu_id, const char* phase,
                      online_session_t* out);
 int online_start(const char* id, int64_t usu_id, online_session_t* out);
 int online_leave(const char* id, int64_t usu_id, online_session_t* out);
