@@ -1022,6 +1022,41 @@ static void ws_race_simready(cws_ws_socket_t* s, const char* event,
     free(id);
 }
 
+static void ws_race_state(cws_ws_socket_t* s, const char* event,
+                          const void* data, size_t len, void* ud) {
+    (void)event; (void)ud;
+    int64_t usu_id = 0;
+    if (!ws_v1_socket_identity(s, &usu_id, NULL) || !data || len == 0 ||
+        len > 512) {
+        ws_error(s, "estado inválido");
+        return;
+    }
+    char* body = (char*)malloc(len + 1);
+    if (!body) return;
+    memcpy(body, data, len);
+    body[len] = '\0';
+    char* id = NULL;
+    jwt_json_get_string(body, "sessionId", &id);
+    free(body);
+    if (!id || !*id) {
+        free(id);
+        ws_error(s, "sessionId requerido");
+        return;
+    }
+    online_session_t sess;
+    int rc = online_get(id, &sess);
+    if (rc != ONLINE_OK || online_member(&sess, usu_id) < 0 ||
+        strcmp(sess.state, "racing") != 0) {
+        free(id);
+        ws_error(s, "sala no válida");
+        return;
+    }
+    char room[64];
+    session_room(id, room, sizeof(room));
+    cws_ws_socket_to(s, room, "race.state", data, len);
+    free(id);
+}
+
 static void ws_race_hash(cws_ws_socket_t* s, const char* event,
                          const void* data, size_t len, void* ud) {
     (void)event; (void)ud;
@@ -1161,6 +1196,7 @@ static void ws_net_ping(cws_ws_socket_t* s, const char* event,
 void online_ws_init(void) {
     ws_v1_on("session.join", ws_session_join, NULL);
     ws_v1_on("race.input", ws_race_input, NULL);
+    ws_v1_on("race.state", ws_race_state, NULL);
     ws_v1_on("race.simready", ws_race_simready, NULL);
     ws_v1_on("race.hash", ws_race_hash, NULL);
     ws_v1_on("lobby.car", ws_lobby_car, NULL);
